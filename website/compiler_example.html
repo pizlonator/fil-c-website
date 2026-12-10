@@ -400,7 +400,7 @@ int main()
     225e:       c3                      ret
 </code></pre>
 
-<p>Fil-C has memory-safe linking and puts all external symbols in the <code>pizlonated_</code> namespace. Each linker symbol (whether code or data) is a function that returns a <em>flight pointer</em> (a tuple of the pointer's capability pointer and the pointer's valkue) to the global. Here, we're returning <code>Jf_insert_sorted</code> - the actual implementation - as the pointer's value, and a pointer to a readonly internal global that represents the capability for that function. <code>Jf_insert_sorted</code> is an internal function (the linker doesn't link calls to it).</p>
+<p>Fil-C has memory-safe linking and puts all external symbols in the <code>pizlonated_</code> namespace. Each linker symbol (whether code or data) is a function that returns a <em>flight pointer</em> (a tuple of the pointer's capability pointer and the pointer's value) to the global. Here, we're returning <code>Jf_insert_sorted</code> - the actual implementation - as the pointer's value, and a pointer to a readonly internal global that represents the capability for that function. <code>Jf_insert_sorted</code> is an internal function (the linker doesn't link calls to it).</p>
 
 <p>Next, the prologue of <code>Jf_insert_sorted</code>, which is the implementation of <code>insert_sorted</code>:</p>
 
