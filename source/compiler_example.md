@@ -361,7 +361,7 @@ Let's begin! First, the linker thunk:
         2257:       48 8d 15 ca 29 00 00    lea    0x29ca(%rip),%rdx        # 4c28 <Jfo_insert_sorted+0x10>
         225e:       c3                      ret    
 
-Fil-C has memory-safe linking and puts all external symbols in the `pizlonated_` namespace. Each linker symbol (whether code or data) is a function that returns a *flight pointer* (a tuple of the pointer's capability pointer and the pointer's valkue) to the global. Here, we're returning `Jf_insert_sorted` - the actual implementation - as the pointer's value, and a pointer to a readonly internal global that represents the capability for that function. `Jf_insert_sorted` is an internal function (the linker doesn't link calls to it).
+Fil-C has memory-safe linking and puts all external symbols in the `pizlonated_` namespace. Each linker symbol (whether code or data) is a function that returns a *flight pointer* (a tuple of the pointer's capability pointer and the pointer's value) to the global. Here, we're returning `Jf_insert_sorted` - the actual implementation - as the pointer's value, and a pointer to a readonly internal global that represents the capability for that function. `Jf_insert_sorted` is an internal function (the linker doesn't link calls to it).
 
 Next, the prologue of `Jf_insert_sorted`, which is the implementation of `insert_sorted`:
 
