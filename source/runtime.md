@@ -36,7 +36,7 @@ Let's review the components:
 
 - `libc.so`. This is a modified musl libc compiled with Fil-C. Most of the modifications are about replacing inline assembly for system calls with calls to `libpizlo.so`'s [syscall API](https://github.com/pizlonator/fil-c/blob/deluge/filc/include/pizlonated_syscalls.h).
 
-- `libc++abi.so`. This is a modified LLVM project libc++abi compiled with Fil-C. The largest modification is to use [Fil-C's variant of libunwind](https://github.com/pizlonator/fil-c/blob/deluge/filc/include/unwind.h) and Fil-C's way of [tracking exception tables](https://github.com/pizlonator/fil-c/blob/deluge/filc/include/pizlonated_eh_landing_pad.h). `libpizlo.so` provides the core unwind functionality, like `_Unwind_RaiseException`. `libc++abi.so` provides the C++ personability function. Note that the personality function is compiled with Fil-C (so it's totally memory safe).
+- `libc++abi.so`. This is a modified LLVM project libc++abi compiled with Fil-C. The largest modification is to use [Fil-C's variant of libunwind](https://github.com/pizlonator/fil-c/blob/deluge/filc/include/unwind.h) and Fil-C's way of [tracking exception tables](https://github.com/pizlonator/fil-c/blob/deluge/filc/include/pizlonated_eh_landing_pad.h). `libpizlo.so` provides the core unwind functionality, like `_Unwind_RaiseException`. `libc++abi.so` provides the C++ personality function. Note that the personality function is compiled with Fil-C (so it's totally memory safe).
 
 - `libc++.so`. A lightly modified LLVM project libc++ compiled with Fil-C.
 
