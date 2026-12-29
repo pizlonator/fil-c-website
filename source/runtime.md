@@ -8,7 +8,7 @@ Programs compiled with Fil-C enjoy comprehensive memory safety thanks to the ent
 
 Building a meaningful product often means accepting what you can and cannot do and then embracing the limitations that fall out. Fil-C proudly embraces *comprehensive memory safety*.
 
-What does this look like in practice? This document shows the current status.
+What does this look like in practice? This document shows the current status. If you'd like to understand the theory of how Fil-C *might in the future* support linking with other languages, check out [Extern Fil](extern_fil.html).
 
 ## The libc Sandwich
 

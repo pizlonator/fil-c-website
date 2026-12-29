@@ -42,5 +42,7 @@
 
 [Peregrine Fil-C](peregrine.html)
 
+[Extern Fil: Maybe It Can Work?](extern_fil.html)
+
 [More on GitHub](https://www.github.com/pizlonator/fil-c/)
 

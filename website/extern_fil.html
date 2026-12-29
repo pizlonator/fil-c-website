@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extern Fil: Maybe It Can Work?</title>
+    <link rel="stylesheet" href="/fil.css">
+</head>
+<body>
+    <header class="header">
+<h1>Fil-C</h1>
+
+<p><em>Memory Safety</em> &bull; <em>C/C++ Compatibility</em> &bull; <em>Modern Tooling</em></p>
+    </header>
+    <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+    <div class="container">
+        <aside class="sidebar" id="sidebar">
+<p><a href="index.html">Home</a></p>
+
+<p><a href="installation.html">Installing</a></p>
+
+<p><a href="documentation.html">Documentation</a></p>
+
+<p><a href="https://github.com/pizlonator/fil-c/releases">Releases</a></p>
+
+<p><a href="https://github.com/pizlonator/fil-c/">GitHub</a></p>
+
+<p><a href="meet_fil.html">Meet Fil</a></p>
+        </aside>
+        <main class="content">
+<h1>Extern Fil: Maybe It Can Work?</h1>
+
+<p>Fil-C does not <em>currently</em> allow any linking with other languages. This compromise is largely a deliberate scope reduction that enabled the project to come into existence at all: if I hadn't punted on interoperability, I would probably still be ruminating on how to make C memory safe and you wouldn't be reading this website.</p>
+
+<p>Not supporting interoperability simplifies the implementation of Fil-C's memory safety guarantees substantially: it makes it easy to use an <a href="fugc.html">accurate garbage collector</a>, <strong>allows <a href="runtime.html">everything including the libc</a> to be memory safe</strong>, and allows the use of a <a href="calling_convention.html">bespoke calling convention</a> that is optimized specifically for Fil-C.</p>
+
+<p>It's worth dwelling a bit on the memory safety benefits of Fil-C's lack of interoperability: it forces
+the entire transitive closure of dependencies of a Fil-C program to be compiled with Fil-C, meaning
+that Fil-C's guarantees extend to the entire process. The only exceptions are the Fil-C runtime itself
+(~80,000 lines of code) and <a href="constant_time_crypto.html">constant-time crypto</a> (only so long as I
+haven't <a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/sarcasm">made assembly memory safe</a>).
+The only language that comes close to this level of safety guarantee is Go if you disable cgo, but Go
+has other safety issues (it's not memory safe if you race). Hence, any kind of extern Fil feature would
+reduce Fil-C's safety guarantees.</p>
+
+<p>Why would other languages even want to interoperate with Fil-C? What makes Fil-C interop so hard,
+really? And what would it look like if we overcame those challenges? That's what this document is
+about.</p>
+
+<h1>The Opportunity Of Interoperability</h1>
+
+<p>Fil-C's unique value proposition is that it is memory safe down to <em>below</em> the libc. This dramatically
+reduces the <a href="https://en.wikipedia.org/wiki/Trusted_computing_base">trusted computing base</a> that Fil-C's
+memory safety relies on, compared to other languages. On the other hand, Fil-C's main shortcoming
+compared to other memory safe languages is that it's usually slower.</p>
+
+<p>To appreciate Fil-C's value better, consider the following operations that you might want to perform in a memory safe language:</p>
+
+<ul>
+<li>Environment variable access</li>
+<li>Network address resolution</li>
+<li>Process spawning</li>
+</ul>
+
+<p>More often than not, the standard libraries of other memory safe languages call out to a memory-unsafe libc to perform these operations. Those languages that avoid it (like network resolution in Go without cgo) pay the penalty of having subtly different semantics than what users would expect, simply because the libc versions of these features are canonical. But in Fil-C, these libc features are compiled in Fil-C so they are completely safe <em>and</em> you get the canonical semantics. The closest thing to a transition to unsafe code happens when making syscalls - but even then, the Fil-C runtime filters every system call to ensure it's not used in a way that violates memory safety. For example, you can't use <code>read</code> to overwrite past the end of a buffer or access freed memory in Fil-C. This means that using any of these low-level features in Fil-C is much safer than using them in other memory safe languages.</p>
+
+<p>The problem of calling to unsafe C code is even more systemic. Some libraries only have well-supported
+C or C++ versions. In Fil-C, <a href="programs_that_work.html">many of those libraries can just be recompiled to get full memory
+safety</a>. If you're using a different memory safe language, chances are you
+will use FFI to call out to the memory-unsafe Yolo-C versions of those libraries. The more dependencies
+you have, the safer Fil-C becomes by comparison.</p>
+
+<p>On the other hand, writing your whole program in Fil-C carries cost, since Fil-C is slower than many alternative languages. For most workloads, Fil-C is slower than Go, Rust, or Java.</p>
+
+<p><strong>But what if the other memory safe languages never called to Yolo-C for anything, and instead called
+  into Fil-C?</strong> Performance-critical logic could be written in the other language, while any use of
+  legacy functionality will still be safe thanks to Fil-C. And: what if Yolo-C and Fil-C could
+  interoperate, so that Fil-C could be adopted incrementally?</p>
+
+<h1>The Challenge Of Interoperability</h1>
+
+<p>Interoperating with Fil-C is hard for reasons that range from fundamental to just plain tedious.</p>
+
+<p>The fundamental issue is <a href="invisicaps.html">InvisiCaps</a>. Fil-C expects that:</p>
+
+<ul>
+<li>Every object has an InvisiCaps header.</li>
+<li>The payload of every object is untrusted (can be scribbled with any bits without breaking any safety properties).</li>
+<li>The InvisiCaps header may point at an aux allocation that contains the trusted capability pointers. That's the only place where pointers are really stored; the object payloads contain at best something like an index (what we call the <em>ptr intval</em>).</li>
+</ul>
+
+<p>Fil-C does not accommodate objects allocated without the InvisiCaps header. If Fil-C did
+attempt to dereference such an object, <strong>the program would crash</strong> (or worse) because every pointer
+dereference in Fil-C assumes that there is a specifically-formatted header below the lower bounds of
+the object's payload.</p>
+
+<p>Fil-C also does not accommodate objects that contain pointers that have no corresponding lower bound
+stored in the InvisiCaps auxiliary allocation. Fil-C doesn't know how to deal with the Yolo-C version
+of such objects (where the pointers are just integers and we just trust that the program got it right),
+the strongly typed versions of those objects (where a static type system promises us some properties
+about those pointers), or the dynamically typed version (where some pointer tagging scheme tells us
+what kind of pointer we are dealing with). <em>Fil-C has a <a href="gimso.html">well-defined semantics</a> for what
+it means to access objects in memory</em>, and attempts to access objects that don't have the metadata
+required for those semantics <strong>will crash</strong> (or worse).</p>
+
+<p>Currently, the best that you can do is compile the code that uses "non-Fil-C" object models through
+<a href="compiler.html">the pizlonator</a>, so the objects will end up having InvisiCaps headers and aux
+allocations anyway. This is a fine solution, in the sense that it works. But it means inheriting all of
+Fil-C's performance overhead in whatever language uses this solution.</p>
+
+<p>Fil-C already supports this, in several ways.</p>
+
+<p><a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/webkitgtk-2.44.3/Source/JavaScriptCore">JavaScriptCore</a>,
+<a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/ruby-3.3.10">Ruby</a>, the <a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/emacs-30.1">Emacs Lisp
+VM</a>,
+<a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/perl-5.40.0">Perl</a>,
+<a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/Python-3.12.5">Python</a>,
+<a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/lua-5.4.7">Lua</a>, and <a href="https://github.com/pizlonator/fil-c/tree/deluge/projects">other
+languages</a> work in Fil-C by having their
+interpreters compiled with Fil-C. Whatever type system or dynamic tagging stuff those interpreters do
+is layered on top of Fil-C InvisiCaps. You end up paying double overhead: the interpreter does its type
+checking, and that is implemented in Fil-C, which does its capability checking, too.</p>
+
+<p><a href="https://github.com/pizlonator/fil-c/blob/deluge/projects/rust.projeny">Rust</a> interoperates with Fil-C
+by having <code>rustc</code> use the <a href="compiler.html">Fil-C compiler pipeline</a>. The Fil-C compiler pipeline gets no
+benefit from Rust's type system with this architecture. This has the benefit of guarding against
+soundness bugs in Rust's compiler, and it trivially makes <code>unsafe</code> code memory-safe. But it's clearly
+suboptimal. It's reasonable to trust Rust's type system (both the Rust and the Fil-C threat models
+assume a nonadversarial programmer, so compiler soundness issues are usually not security
+vulnerabilities). The reason why Fil-Rust works this way is not because it's a good developer
+experience, but because it ensures that every object has a Fil-C object header and pointer-carrying
+objects have auxiliary allocations that carry the lower bounds of those pointers. It's the easy way,
+not the right way, to interoperate between Fil-C and Rust.</p>
+
+<p><a href="https://github.com/pizlonator/fil-c/tree/deluge/projects/sarcasm">Assembly</a> interoperates with Fil-C
+because I wrote an assembler that instruments the assembly code to obey the InvisiCaps rules.
+Shockingly, this does sort of work. Whether or not it's a good idea is a separate question.</p>
+
+<p>There are also some tedious problems:</p>
+
+<ul>
+<li>Fil-C uses <a href="fugc.html">an accurate garbage collector</a>. This means that any Fil-C pointers passed to other languages have to be tracked by those languages' runtimes in a way that preserves the GC's integrity.</li>
+<li>Fil-C uses a bespoke calling convention. So, it's not straightforward for a language that knows how to call into Yolo-C to "just" call into Fil-C instead. The other compiler must be taught the <a href="calling_convention.html">Fil calling convention</a>.</li>
+<li>Fil-C needs to know about all of the threads so that the <a href="safepoints.html">safepointing
+infrastructure</a> works.</li>
+<li>Fil-C currently relies on a <a href="runtime.html">bespoke Yolo-libc that sits below the Fil-C runtime</a>.
+Ideally, the Fil-C runtime would either not rely on libc at all, or would be able to use the system's
+libc as the Yolo-libc.</li>
+<li>Fil-C doesn't allow creating a capability for already-allocated memory. This is closely related to
+the fact that Fil-C doesn't allow subobject capabilities and doesn't support memory-mapped IO (except
+via <code>mmap</code>). The choice of avoiding subobject capabilities simplifies the design of InvisiCaps and
+makes Fil-C's security properties easier to reason about - but it's a choice that's worth
+reconsidering if it improves interoperability.</li>
+</ul>
+
+<p>These issues are all fixable, either with changes to how Fil-C works, or by putting in some extra work
+at the glue layer between Fil-C and other languages.</p>
+
+<h1>Bridging Object Models</h1>
+
+<p>Let's consider the ways that Fil-C and other languages could be made to interoperate that don't involve
+doubling up on object model overhead:</p>
+
+<ul>
+<li>Fil Native Interface, <em>i.e. something like the Java Native Interface</em></li>
+<li>The <code>Fil</code> type <em>for statically-typed languages</em></li>
+<li>FrankenGC <em>for garbage-collected languages that have RTTI</em></li>
+</ul>
+
+<h2>Fil Native Interface</h2>
+
+<p>Fil-C has the same safety model as Java:</p>
+
+<ul>
+<li>Accurate garbage collection</li>
+<li>All threads under the runtime's control</li>
+<li>Esoteric object representation, not to be mucked with from the outside</li>
+</ul>
+
+<p>Java solves the interoperability problem with the <a href="https://docs.oracle.com/en/java/javase/27/docs/specs/jni/index.html">Java Native
+Interface</a> <em>(that document is a
+great read for understanding some of the problems that Fil-C also faces)</em>. Fil-C could do the same!</p>
+
+<p>Yolo-C code could <code>#include &lt;fni.h&gt;</code>, refer to all Fil-C pointers using a <code>fptr</code> type, and access the
+contents of Fil-C objects using some API that loans you a pointer to the object's payload. <code>fptr</code> would
+be an opaque type that holds a strong reference (more specifically, a root) to the Fil-C object it
+points to (hence, it would probably be implemented as an index into some strong pointer table
+maintained by the FNI system). Then there would be some additional API for storing a <code>fptr</code> into some
+offset in another <code>fptr</code>, and for loading <code>fptr</code> from <code>fptr</code>.</p>
+
+<p>To accommodate the fact that Fil-C uses a different ABI, the FNI API would expose functions to reflect
+Fil-C symbols by name (like <code>fptr FilGetSymbol(const char* name)</code>) and to call functions in a FFI-like
+way (<code>void FilCall(fptr function, fptr args, fptr rets)</code>). There would be similarly goofy-looking APIs
+for exposing Yolo-C functions to Fil-C.</p>
+
+<p>A major shortcoming of this approach - shared by JNI - is that there would be no straightforward way
+for Fil-C to be able to access native objects directly. We could expose a Fil-C "buffer" API for doing
+raw manipulation of data from Yolo-land. If we gave Fil-C the ability to create subobject capabilities,
+then this would also enable creating Fil-C pointers to external data, which would allow us to expose
+Yolo-C-side objects to Fil-C more easily. There's a major downside to this, however: Fil-C would have
+to trust that the data outlives all Fil-C pointers to that data. Hence, it might be correct to <em>not</em>
+add subobject capabilities and this "external data" capability system. The cost would be some friction
+(and data copying); the benefit would be more safety.</p>
+
+<p>This approach would enable incremental adoption of Fil-C in Yolo-C programs. It would make it possible
+to use Fil-C on operating systems that don't have an open source userland (like Windows or Apple's
+operating systems). And, since almost all memory safe languages have an interface to Yolo-C, FNI
+could be used to bridge Fil-C to any other memory-safe language. But it comes with significant problems:</p>
+
+<ul>
+<li><p>It's gross like JNI. For every Yolo-C function exposed to Fil-C, you'd have to write a bunch of
+boilerplate. Gross!</p></li>
+<li><p>There's a large safety risk. For example, FNI's ability to lend you a pointer to the innards of a
+Fil-C object could easily be misused to corrupt the Fil-C heap.</p></li>
+<li><p>Poor interoperability with garbage collectors outside of Fil-C. Say you use FNI to bridge Fil-C to
+Java, Ruby, or any other garbage collected language. If you created an object cycle that spanned the
+two heaps, then this cycle would leak, since both garbage collectors would see object references
+pointing into their heaps as roots. Interestingly, this isn't a problem if the Fil-C code is written
+in the <code>malloc</code>/<code>free</code> style (i.e. it frees everything it allocates instead of just relying on the
+GC). If the Fil-C code frees everything, then the FUGC will clean it up anyway (and replace all
+capabilities that used to point at the freed memory to the free singleton capability).</p></li>
+</ul>
+
+<p>Additionally, some changes would have to be made to how the Fil-C runtime handles the registration of
+threads (<a href="https://github.com/pizlonator/fil-c/pull/356">there's a PR for that</a>) and how the Fil-C
+runtime uses Yolo-libc (probably, we'd switch to having the Fil-C runtime sit on top of the libc that
+comes with the system, though the details are murky).</p>
+
+<p>Despite the downsides, I think it's inevitable that some version of FNI gets implemented eventually.
+The upsides outweigh the downsides.</p>
+
+<h2>The <code>Fil</code> Type (so Rust can use Fil-C)</h2>
+
+<p>Statically typed languages offer us an opportunity for bidirectional calling to Fil-C without the
+safety risks. Ideally, we would create a version of those languages where their native calling
+interface to Yolo-C is removed entirely - anywhere that a Yolo-C invocation would have been needed, a
+Fil-C invocation is used instead.</p>
+
+<p>Without loss of generality, let's assume that the statically typed language that we're interoperating
+with is Rust.</p>
+
+<p>Bidirectional calling would work by exposing a <code>Fil&lt;T&gt;</code> type in Rust. With enough operator overloading,
+traits, and macros, that type could be made to behave roughly like a pointer where <code>T</code> is restricted to
+primitive types, "structs" of primitive types, and <code>Fil&lt;&gt;</code> pointers - exactly what the Fil-C heap can
+accommodate. Crucially, Rust's pointers would not be able to show up in the payload of <code>Fil&lt;&gt;</code>. Here's
+an example of how you would define a struct and create an instance of it:</p>
+
+<pre><code>fil_struct! {
+    struct Node {
+        next: Fil&lt;Node&gt;,
+        pp: Fil&lt;Fil&lt;u8&gt;&gt;,
+        val: u32,
+    }
+}
+
+let mut n = Node::new(Fil::null(), Fil::null(), 7);
+n.set_val(9);
+</code></pre>
+
+<p>We could then expose some way of getting a <code>Fil&lt;&gt;</code> pointer to Fil-C functions and then calling those
+functions. This might look like:</p>
+
+<pre><code>fil_function! {
+    fn Compare(a: Fil&lt;Node&gt;, b: Fil&lt;Node&gt;) -&gt; i32;
+}
+</code></pre>
+
+<p>Given a value <code>f</code> of type <code>Fil&lt;Compare&gt;</code>, we could do <code>f.call(x, y)</code>. Then we could add some way of
+defining externs:</p>
+
+<pre><code>fil_extern! {
+    fn my_compare: Compare;
+}
+
+let f: Fil&lt;Compare&gt; = my_compare();
+f.call(x, y);
+</code></pre>
+
+<p><strong>Armed with this machinery, Rust would be able to freely call into Fil-C, removing the need for the
+hardest-to-avoid uses of <code>unsafe</code> in Rust!</strong> If you want to do something like calling a system
+dependency or using some libc functionality (like environment variables), you'd do it using the <code>Fil&lt;&gt;</code>
+API. <code>unsafe</code> would remain only for supporting the implementation of core Rust libraries, and maybe
+for intrinsics. Hence, even more Rust software could be written with <code>unsafe</code> forbidden.</p>
+
+<h3>Exposing Rust to Fil-C</h3>
+
+<p>But what about the other direction? We could create a <code>fil_close</code> and <code>fil_open</code> set of APIs that work
+like so:</p>
+
+<ul>
+<li><p><code>fil_close</code> takes a <code>Send + 'static</code> value and returns a <code>Fil&lt;Closed&gt;</code>. This behaves similarly to
+doing an <code>Arc::new(Mutex::new(value))</code>.</p></li>
+<li><p>You can <code>let mut x = fil_open::&lt;sometype&gt;(somefilptr)</code>, which panics if <code>somefilptr</code> wasn't the result of a <code>fil_close</code> with exactly <code>sometype</code>.</p></li>
+</ul>
+
+<p>Armed with this, you could provide Fil-C with a way to hang onto Rust data and return it back to Rust.
+Fil-C would see the pointer as a <em>special pointer</em> - a mechanism Fil-C already has for opaque data,
+such as thread handles. Fil-C would not be able to read, write, or call such a pointer. The pointer
+would panic unless used on the Rust side in <code>fil_open</code>.</p>
+
+<p>Given a function definition like the <code>Compare</code> above, we could even support closing functions from
+Rust:</p>
+
+<pre><code>let cmp: Fil&lt;Compare&gt; = Compare::close(move |a, b| { ...stuff... });
+</code></pre>
+
+<p>And then we could pass <code>cmp</code> to Fil-C, and Fil-C would see this as a function that it could call. We
+could go further and have:</p>
+
+<pre><code>fil_export! {
+    fn my_compare(a: Fil&lt;Node&gt;, b: Fil&lt;Node&gt;) -&gt; i32 {
+        a.val().load().cmp(&amp;b.val().load()) as i32
+    }
+}
+</code></pre>
+
+<p>And now we have not just bidirectional calling, but bidirectional linking, too!</p>
+
+<h3>The <code>Fil</code> Type's Trickery</h3>
+
+<p>One of the tricks of the <code>Fil&lt;&gt;</code> type is that it means two different things depending on where it's
+stored, much like how <a href="invisicaps.html">InvisiCaps</a> have two representations:</p>
+
+<ul>
+<li><p>When the <code>Fil</code> type is in flight in Rust data, it's a 64-bit index into a strong reference root table
+provided by the Fil-C runtime.</p></li>
+<li><p>When the <code>Fil</code> type is at rest in the Fil-C heap, it's represented as an at-rest InvisiCap, so it's a
+64-bit pointer intval, with the 64-bit lower stored in the aux allocation.</p></li>
+</ul>
+
+<p>Rust never sees the at-rest version, and it's a useful coincidence that they have the same size and
+alignment for struct layout purposes. Loading (and storing) through a <code>Fil</code> causes one level of
+unwrapping (or wrapping) to happen: given a load from <code>Fil&lt;Stuff&gt;</code>, <code>Stuff</code>'s <code>Fil</code>s get transformed
+from at-rest InvisiCaps into strong references (or the other way around for storing).</p>
+
+<h3>Other Issues</h3>
+
+<p>Let's consider how this approach would solve some of the other problems of Fil-C interop:</p>
+
+<ul>
+<li>Fil-C's garbage collector would not concern itself with Rust data, except the Fil&lt;> type, which would
+just be a strong root.</li>
+<li>The Fil-C calling convention would only come into play when executing the <code>call()</code> operation on
+<code>Fil&lt;&gt;</code>, or when closing or exporting Rust functions. The compiler could emit thunks at those points.</li>
+<li>Rust's thread API could sit on top of Fil-C's threads, so that all Rust threads are always known
+to the Fil-C runtime.</li>
+<li>Rust's only libc could be the Fil-C user libc, which is entirely memory-safe.</li>
+<li>This design avoids the need for subobject capabilities. But adding support for those would allow us
+to create a <code>Fil&lt;&gt;</code> pointer that dynamically borrows Rust data within some scope; when we exit the
+scope we could disable the capability.</li>
+<li>This assumes that the Fil-C code is either <code>free</code>ing any objects it allocates and shares with Rust,
+or it avoids creating reference cycles where a Fil-C object closes over Rust data that contains a
+Fil-C pointer back to that object. This is probably an OK assumption, since the ability to safely
+call <code>free</code> in Fil-C to reclaim memory gives the programmer a workaround for reference cycles.</li>
+</ul>
+
+<p>(I haven't implemented this other than a dirty prototype. Tell your bolt muncher to send patches if you
+think this is cool.)</p>
+
+<h2>FrankenGC</h2>
+
+<p>Say we wanted to have the best possible interop between Go and Fil-C, or between any garbage collected
+language and Fil-C. Assuming the language is powerful enough, we could give it something like the <code>Fil</code>
+type from the previous section - but instead of having the <code>Fil&lt;&gt;</code> pointer be a strong root, we could
+have a single combined garbage collector between the two languages.</p>
+
+<p>Here are some ways to achieve that.</p>
+
+<h3>FUGC is all you need</h3>
+
+<p>We could delete the garbage collector used by that language, and have that language use FUGC instead.
+This is an excellent choice, since FUGC has great performance and no global stop-the-world pause
+(unlike Go's garbage collector, for example, which does still have a short stop the world pause).</p>
+
+<h3>Turn off FUGC</h3>
+
+<p>Alternatively, we could turn off FUGC in Fil-C and have Fil-C use the other language's garbage
+collector. This might work, if that garbage collector supports all of the features that the Fil-C
+runtime wants (like multiple threads, weak references, weak maps, and the capability redirection on
+<code>free()</code>).</p>
+
+<h3>Stitch the GCs together</h3>
+
+<p>Garbage collectors can be stitched together to create a monster. My favorite way to do this is to
+synchronize the two garbage collectors' mark (or copy) phases. Both collectors start and terminate
+together. If one garbage collector sees a pointer to the other's heap, it passes that object to the
+other's worklist.</p>
+
+<p>If the other garbage collector is also an incremental update advancing wavefront concurrent collector,
+then it's straightforward to make this work while keeping both collectors' concurrency. Otherwise, this
+could be done in stop-the-world mode.</p>
+
+<p>Patches are welcome for implementing any of these approaches, so long as FUGC remains available as the
+default mode (without correctness or performance regressions).</p>
+
+<h1>Extern Fil: Maybe It Can Work.</h1>
+
+<p>I've outlined a number of challenges and opportunities with giving Fil-C interoperability with other
+languages and I showed some ways that it could be done with Yolo-C, Rust, and garbage collected
+languages.</p>
+
+<p>If you're interested in working on this, then do it! Either as your own fork of Fil-C, or as patches
+you contribute back. Have fun!</p>
+        </main>
+    </div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const hamburger = document.querySelector('.hamburger');
+            sidebar.classList.toggle('active');
+            hamburger.classList.toggle('active');
+        }
+        
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const hamburger = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(event.target) && 
+                !hamburger.contains(event.target) && 
+                sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+                hamburger.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
