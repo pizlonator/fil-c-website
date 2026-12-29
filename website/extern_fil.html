@@ -9,7 +9,13 @@
     <meta property="og:description" content="Fil-C does not currently allow any linking with other languages. This compromise is largely a deliberate scope reduction that enabled the project to come into existence at all: if I hadn&#39;t punted on…">
     <meta property="og:site_name" content="Fil-C">
     <meta property="og:type" content="website">
+    <meta property="og:image" content="https://fil-c.org/fil-c-card.png">
+    <meta property="og:image:width" content="800">
+    <meta property="og:image:height" content="800">
+    <meta property="og:image:alt" content="White Fil-C wordmark on a red background">
     <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://fil-c.org/fil-c-card.png">
+    <meta name="twitter:image:alt" content="White Fil-C wordmark on a red background">
 </head>
 <body>
     <header class="header">
@@ -82,9 +88,9 @@ you have, the safer Fil-C becomes by comparison.</p>
 <p>On the other hand, writing your whole program in Fil-C carries cost, since Fil-C is slower than many alternative languages. For most workloads, Fil-C is slower than Go, Rust, or Java.</p>
 
 <p><strong>But what if the other memory safe languages never called to Yolo-C for anything, and instead called
-  into Fil-C?</strong> Performance-critical logic could be written in the other language, while any use of
-  legacy functionality will still be safe thanks to Fil-C. And: what if Yolo-C and Fil-C could
-  interoperate, so that Fil-C could be adopted incrementally?</p>
+into Fil-C?</strong> Performance-critical logic could be written in the other language, while any use of
+legacy functionality will still be safe thanks to Fil-C. And: what if Yolo-C and Fil-C could
+interoperate, so that Fil-C could be adopted incrementally?</p>
 
 <h1>The Challenge Of Interoperability</h1>
 

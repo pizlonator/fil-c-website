@@ -21,6 +21,15 @@
 # absent, so the minimal correct tag set is twitter:card + og:title +
 # og:description.
 #
+# Every page also gets the shared card preview image (the white "Fil-C"
+# wordmark on the site's red, website/fil-c-card.png), as og:image +
+# og:image:width/height/alt and twitter:image + twitter:image:alt. The
+# og:image:width/height values are read from the actual PNG's IHDR chunk
+# rather than hardcoded, so they stay correct if the image is regenerated at
+# a different size. If the image is missing or is not a PNG, the image tags
+# are omitted (with a complaint on stderr) and the rest of the block still
+# goes out.
+#
 # build.sh writes this output to a temp file and then cats it into the page,
 # so the tag text never passes through shell expansion (descriptions may
 # contain backticks, $, etc.). Dependency-free: only stdlib 'cgi' is used.
@@ -30,6 +39,19 @@ require 'cgi'
 Encoding.default_external = Encoding::UTF_8
 
 MAX_DESCRIPTION_LENGTH = 200
+
+# Shared card preview image (white "Fil-C" wordmark on the site's red).
+# CARD_IMAGE_FILE is relative to the project root, where build.sh runs; the
+# URL is absolute because crawlers prefer an absolute og:image. The domain
+# below is the site's confirmed deployment domain: https://fil-c.org/fil.css
+# and https://fil-c.org/index.html are byte-for-byte identical to the files
+# this build produces.
+CARD_IMAGE_FILE = 'website/fil-c-card.png'
+CARD_IMAGE_URL = 'https://fil-c.org/fil-c-card.png'
+CARD_IMAGE_ALT = 'White Fil-C wordmark on a red background'
+
+# The first 8 bytes of every PNG.
+PNG_SIGNATURE = "\x89PNG\r\n\x1a\n".b.freeze
 
 # Named HTML entities we know how to turn into literal characters. Entities
 # that are not in this table (and are not numeric) are left verbatim, with a
@@ -243,6 +265,32 @@ def truncate(description)
   cut.sub(/\s+\z/, '') + "\u2026"
 end
 
+# Read a PNG's pixel dimensions from its IHDR chunk, which always sits at a
+# fixed offset: bytes 16-23 of the file are two big-endian uint32s (width,
+# height). Reading the 24-byte header is therefore enough; no image library
+# needed. Returns [width, height], or nil (after a complaint on stderr) if
+# the file is missing or is not a PNG.
+def png_dimensions(path)
+  unless File.file?(path)
+    warn "social_tags: #{path}: card image not found; omitting og:image"
+    return nil
+  end
+
+  header = File.binread(path, 24)
+  if header.nil? || header.bytesize != 24 || !header.start_with?(PNG_SIGNATURE)
+    warn "social_tags: #{path}: not a PNG file; omitting og:image"
+    return nil
+  end
+
+  width, height = header.unpack('@16N2')
+  if width.nil? || width.zero? || height.nil? || height.zero?
+    warn "social_tags: #{path}: bogus IHDR dimensions #{width}x#{height}; omitting og:image"
+    return nil
+  end
+
+  [width, height]
+end
+
 # ---------------------------------------------------------------------------
 
 md_path = ARGV[0]
@@ -256,6 +304,9 @@ $stderr.set_encoding(Encoding::UTF_8)
 
 description = extract_description(File.read(md_path, encoding: 'UTF-8').lines.map(&:chomp))
 
+# Read once; both the og: and twitter: image tags need it.
+card_dims = png_dimensions(CARD_IMAGE_FILE)
+
 puts %(    <meta property="og:title" content="#{CGI.escapeHTML(title)}">)
 unless description.nil? || description.empty?
   puts %(    <meta property="og:description" content="#{CGI.escapeHTML(truncate(description))}">)
@@ -264,4 +315,18 @@ else
 end
 puts '    <meta property="og:site_name" content="Fil-C">'
 puts '    <meta property="og:type" content="website">'
+
+if card_dims
+  card_width, card_height = card_dims
+  puts %(    <meta property="og:image" content="#{CARD_IMAGE_URL}">)
+  puts %(    <meta property="og:image:width" content="#{card_width}">)
+  puts %(    <meta property="og:image:height" content="#{card_height}">)
+  puts %(    <meta property="og:image:alt" content="#{CGI.escapeHTML(CARD_IMAGE_ALT)}">)
+end
+
 puts '    <meta name="twitter:card" content="summary">'
+
+if card_dims
+  puts %(    <meta name="twitter:image" content="#{CARD_IMAGE_URL}">)
+  puts %(    <meta name="twitter:image:alt" content="#{CGI.escapeHTML(CARD_IMAGE_ALT)}">)
+end
