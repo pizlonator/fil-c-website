@@ -308,7 +308,7 @@ Now we build [yolo glibc](https://github.com/pizlonator/fil-c/tree/deluge/projec
 
 - After glibc is installed, we delete everything it places in `/usr` except for the `libc`, `libm`, and `ld-linux-x86-64.so.2` shared objects.
 
-- We rename those shared objects so that `libc.so.6` becomes `libyolocimpl.so`, `libm.so.6` becomes `libyolomimpl.so`, and `ld-linux-x86-64.so.2` becomes `ld-yolo-x86_64.so`.
+- We rename those shared objects so that `libc.so.6` becomes `libyolocimpl.so`, `libm.so.6` becomes `libyolomimpl.so`, and `ld-linux-x86-64.so.2` becomes `ld-fil1-x86_64.so`.
 
 Now, the yolo glibc is installed in such a way that `libpizlo.so` and the [Fil-C compiler](compiler.html) know how to find it. And, most importantly, it's installed in such a way that it stays out of the way of the user glibc (which will claim the `libc` and `libm` library namespace).
 

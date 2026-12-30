@@ -94,7 +94,7 @@ Fil-C has its own opinions, which vary a bit depending on how the Fil-C compiler
 
 - Fil-C has its own additional crt trampilines for executables, `filc_crt.o` (for normal builds) and `filc_mincrt.o` (for `-nodefaultlibs` builds).
 
-- Fil-C uses its own loader, called `ld-yolo-x86_64.so`.
+- Fil-C uses its own loader, called `ld-fil1-x86_64.so`.
 
 The clang driver contains changes to link these additional libraries and object files, as necessary.
 
