@@ -10,3 +10,5 @@ Choose your adventure:
 
 [Use the source](install_source.html).
 
+[Install a fork of Fil-C](forks.html).
+

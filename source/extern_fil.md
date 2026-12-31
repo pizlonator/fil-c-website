@@ -41,9 +41,9 @@ you have, the safer Fil-C becomes by comparison.
 On the other hand, writing your whole program in Fil-C carries cost, since Fil-C is slower than many alternative languages. For most workloads, Fil-C is slower than Go, Rust, or Java.
 
 **But what if the other memory safe languages never called to Yolo-C for anything, and instead called
-  into Fil-C?** Performance-critical logic could be written in the other language, while any use of
-  legacy functionality will still be safe thanks to Fil-C. And: what if Yolo-C and Fil-C could
-  interoperate, so that Fil-C could be adopted incrementally?
+into Fil-C?** Performance-critical logic could be written in the other language, while any use of
+legacy functionality will still be safe thanks to Fil-C. And: what if Yolo-C and Fil-C could
+interoperate, so that Fil-C could be adopted incrementally?
 
 # The Challenge Of Interoperability
 
