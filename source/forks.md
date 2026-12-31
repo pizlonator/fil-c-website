@@ -8,7 +8,7 @@ us](https://discord.gg/dPyNUaeajg)!.
 
 ## Filnix - Fil-C on Nix
 
-[Filix is a NixOS distribution of Fil-C](https://filnix.org/) maintained by Mikael Brockman. Thanks to
+[Filnix is a NixOS distribution of Fil-C](https://filnix.org/) maintained by Mikael Brockman. Thanks to
 the power of Nix, you can pick and choose which packages are built with Fil-C. Nix figures out how to
 manage the coexistence of the Yolo-C stack on your system with the Fil-C stack.
 
