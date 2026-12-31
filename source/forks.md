@@ -20,6 +20,8 @@ The Filnix project includes interesting technology that forks various parts of t
 - [FTLC](https://filnix.org/ftlc/index.html) as yet another Fil-C compiler via FTLC checked mode.
 - [Memory safe Determinate Nix](https://filnix.org/docs/determinate-nix.html) is a build of Nix itself
   with Fil-C.
+- [A simplified version of libpizlo](https://filnix.org/libpizlo/) that makes major changes to the
+  allocator.
 
 Filnix also includes many enhancements to the Fil-C runtime, including [sharing pointers via shared
 memory](https://filnix.org/docs/zmark-shared.html), [sealed
