@@ -24,7 +24,8 @@ The Filnix project includes interesting technology that forks various parts of t
 Filnix also includes many enhancements to the Fil-C runtime, including [sharing pointers via shared
 memory](https://filnix.org/docs/zmark-shared.html), [sealed
 closures](https://filnix.org/docs/sealed-closures.html), and [function order
-shuffling](https://filnix.org/docs/funkyenv.html).
+shuffling](https://filnix.org/docs/funkyenv.html). Filnix comes with a recent official Fil-C toolchain
+as its default in addition to a "staging" variant that includes these extensions.
 
 ## Jonas' Unofficial Fil-C Distribution
 
