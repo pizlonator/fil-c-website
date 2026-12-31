@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fil-C Forks</title>
+    <link rel="stylesheet" href="/fil.css">
+    <meta property="og:title" content="Fil-C Forks">
+    <meta property="og:description" content="Fil-C is simultaneously a language, a runtime, a compiler, and an ecosystem. But what if you like the language, but not the way that I have implemented it? That&#39;s fine! This page documents all of…">
+    <meta property="og:site_name" content="Fil-C">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://fil-c.org/fil-c-card.png">
+    <meta property="og:image:width" content="800">
+    <meta property="og:image:height" content="800">
+    <meta property="og:image:alt" content="White Fil-C wordmark on a red background">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://fil-c.org/fil-c-card.png">
+    <meta name="twitter:image:alt" content="White Fil-C wordmark on a red background">
+</head>
+<body>
+    <header class="header">
+<h1>Fil-C</h1>
+
+<p><em>Memory Safety</em> &bull; <em>C/C++ Compatibility</em> &bull; <em>Modern Tooling</em></p>
+    </header>
+    <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation menu">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+    <div class="container">
+        <aside class="sidebar" id="sidebar">
+<p><a href="index.html">Home</a></p>
+
+<p><a href="installation.html">Installing</a></p>
+
+<p><a href="documentation.html">Documentation</a></p>
+
+<p><a href="https://github.com/pizlonator/fil-c/releases">Releases</a></p>
+
+<p><a href="https://github.com/pizlonator/fil-c/">GitHub</a></p>
+
+<p><a href="meet_fil.html">Meet Fil</a></p>
+        </aside>
+        <main class="content">
+<h1>Fil-C Forks</h1>
+
+<p>Fil-C is simultaneously a <a href="gimso.html">language</a>, a <a href="runtime.html">runtime</a>, a
+<a href="compiler.htmo">compiler</a>, and an <a href="installation.html">ecosystem</a>. But what if you like the language,
+but not the way that I have implemented it? That's fine! This page documents all of the forks of Fil-C
+that I'm aware of. If you have your own fork, please <a href="https://discord.gg/dPyNUaeajg">share it with
+us</a>!.</p>
+
+<h2>Filnix - Fil-C on Nix</h2>
+
+<p><a href="https://filnix.org/">Filix is a NixOS distribution of Fil-C</a> maintained by Mikael Brockman. Thanks to
+the power of Nix, you can pick and choose which packages are built with Fil-C. Nix figures out how to
+manage the coexistence of the Yolo-C stack on your system with the Fil-C stack.</p>
+
+<p>The Filnix project includes interesting technology that forks various parts of the Fil-C stack:</p>
+
+<ul>
+<li><a href="https://filnix.org/nanofil/">nanofil</a> is a Fil-C compiler implemented in Rocq. <a href="https://filnix.org/gimso/">Nanofil provides
+formally verified memory safety</a> and comes with <a href="https://filnix.org/nanofil/formal.html">extensive
+documentation</a>.</li>
+<li><a href="https://filnix.org/ftlc/index.html">FTLC</a> as yet another Fil-C compiler via FTLC checked mode.</li>
+<li><a href="https://filnix.org/docs/determinate-nix.html">Memory safe Determinate Nix</a> is a build of Nix itself
+with Fil-C.</li>
+</ul>
+
+<p>Filnix also includes many enhancements to the Fil-C runtime, including <a href="https://filnix.org/docs/zmark-shared.html">sharing pointers via shared
+memory</a>, <a href="https://filnix.org/docs/sealed-closures.html">sealed
+closures</a>, and <a href="https://filnix.org/docs/funkyenv.html">function order
+shuffling</a>.</p>
+
+<h2>Jonas' Unofficial Fil-C Distribution</h2>
+
+<p>Jonas Borchelt maintains an unofficial Fil-C distribution called
+<a href="https://github.com/JonasBorchelt/filc-patches/">filc-patches</a>. Notably, this port is rebased to the
+latest version of LLVM/clang. It also includes numerous fixes that have not yet been upstreamed into
+Fil-C proper.</p>
+
+<h2>Filian - Fil-C adapted to Debian</h2>
+
+<p><a href="https://gitlab.cr.yp.to/djb/filian">Filian is a Debian distribution of Fil-C</a> maintained by D. J.
+Bernstein. He <a href="https://cr.yp.to/2025/fil-c.html">has written a lot about Fil-C</a>, including performance
+benchmarks.</p>
+
+<p>Filian can be installed on a Debian 13 amd64 (i.e. x86_64) system. It leverages Debian's
+multi-ABI support and adds a Fil-C ABI called <code>amd64filc0</code>.</p>
+
+<h2>Your Fork Here</h2>
+
+<p>It's great that Fil-C has inspired folks to make their own forks of the compiler and distribution!
+There are likely countless ways to make C and C++ memory safe. Fil-C is just one of them. If you have
+you own way to do it, <a href="https://discord.gg/dPyNUaeajg">join our community</a> and tell us about what you've
+done!</p>
+        </main>
+    </div>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const hamburger = document.querySelector('.hamburger');
+            sidebar.classList.toggle('active');
+            hamburger.classList.toggle('active');
+        }
+        
+        // Close sidebar when clicking outside on mobile
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const hamburger = document.querySelector('.hamburger');
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(event.target) && 
+                !hamburger.contains(event.target) && 
+                sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+                hamburger.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
