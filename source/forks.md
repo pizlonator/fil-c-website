@@ -1,7 +1,7 @@
 # Fil-C Forks
 
 Fil-C is simultaneously a [language](gimso.html), a [runtime](runtime.html), a
-[compiler](compiler.htmo), and an [ecosystem](installation.html). But what if you like the language,
+[compiler](compiler.html), and an [ecosystem](installation.html). But what if you like the language,
 but not the way that I have implemented it? That's fine! This page documents all of the forks of Fil-C
 that I'm aware of. If you have your own fork, please [share it with
 us](https://discord.gg/dPyNUaeajg)!.
