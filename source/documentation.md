@@ -46,5 +46,7 @@
 
 [Fil-C Forks](forks.html)
 
+[Fil-C's Legacy Capability Models](legacy_capability_models.html)
+
 [More on GitHub](https://www.github.com/pizlonator/fil-c/)
 

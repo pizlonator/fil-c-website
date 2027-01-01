@@ -50,6 +50,7 @@ This pass applies memory safety rules *to every single construct in LLVM IR*, in
 
 - Many other small optimizations.
 
+<a name="clangcodegen"></a>
 ## Clang CodeGen Changes
 
 Clang's CodeGen module lowers the AST (abstract syntax tree) into LLVM IR. The AST still contains C/C++ types, while LLVM IR uses a lower-level type system. A key insight of Fil-C is that clang CodeGen is mostly well-behaved with respect to pointers. Values that would have been thought of as having pointer type by the C or C++ programmer (so any `*` pointer or `&` reference, as well as any struct or class that contains pointers) are lowered to LLVM IR that uses the `ptr` type.

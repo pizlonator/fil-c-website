@@ -20,13 +20,39 @@ This article describes how Fil-C's capability mode, called InvisiCaps (Invisible
 
 ## How Hard Can It Be?
 
-Designing a capability model that satisfies these requirements is sufficiently hard that it is an area of active research. Fil-C has now gone through multiple capability systems; InvisiCaps are just the latest. To appreciate the difficulty of this journey, let's review the previous models and why they were abandoned:
+Designing a capability model that satisfies these requirements is sufficiently hard
+that it is an area of active research. Fil-C has now [gone through multiple
+capability systems](legacy_capability_models.html); InvisiCaps are just the latest.
+To appreciate the difficulty of this journey, let's review the previous models and
+why they were abandoned:
 
-- PLUT (Pointer Lower Upper Type): This required making pointers 256 bits (four 64-bit pointers). This model required knowing the type of each allocation up front and didn't meaningfully support unions. PLUTs were also not thread-safe, which meant that they were not memory safe in multi-threaded programs. PLUTs did not require a GC; they were coupled with an isoheap allocator. Use-after-free was not an error (was not detected), but could not be used to corrupt capabilities.
+- [PLUT (Pointer Lower Upper Type)](legacy_capability_models.html#plut): This
+  required making pointers 256 bits (four 64-bit pointers). This model required
+  knowing the type of each allocation up front and didn't meaningfully support
+  unions. PLUTs were also not thread-safe, which meant that they were not memory
+  safe in multi-threaded programs. PLUTs did not require a GC; they were coupled
+  with an isoheap allocator. Use-after-free was not an error (was not detected), but
+  could not be used to corrupt capabilities.
 
-- SideCaps (Sidecar plus Capability): This was an ingenious capability model that solved the thread safety of PLUTs. SideCaps were a heroic racy atomic protocol that allowed 256 bits of data to be encoded atomically using only 128-bit atomic operations. I am very proud of SideCaps, but they were awful. They were extremely slow (back then, Fil-C was 200x slower than normal C). And, they required knowing the type at allocation time, so they did not meaningfully support unions. Use-after free was not an error (was not detected), but could not be used to corrupt any SideCaps.
+- [SideCaps (Sidecar plus Capability)](legacy_capability_models.html#sidecaps): This
+  was an ingenious capability model that solved the thread safety of PLUTs. SideCaps
+  were a heroic racy atomic protocol that allowed 256 bits of data to be encoded
+  atomically using only 128-bit atomic operations. I am very proud of SideCaps, but
+  they were awful. They were extremely slow (back then, Fil-C was 200x slower than
+  normal C). And, they required knowing the type at allocation time, so they did not
+  meaningfully support unions. Use-after free was not an error (was not detected),
+  but could not be used to corrupt any SideCaps.
 
-- MonoCaps (Monotonic Capabilities): The main advantage of switching to MonoCaps was that the type of an object did not have to be determined at allocation time, but could be monotonically revealed as the program used the object. This allowed somewhat meaningful union usage, and obviated the need to infer the type at malloc callsites. MonoCaps also reduced the perf overhead of Fil-C to about 10x, reduced pointer size to 128 bits, unlocked C++ support, and added the ability to deterministically panic on use-after-free rather than only preventing capability corruption on use-after-free. MonoCaps also coincided with the introduction of [Fil's Unbelievable Garbage Collector](fugc.html). It's not possible to do MonoCaps without a GC.
+- [MonoCaps (Monotonic Capabilities)](legacy_capability_models.html#monocaps): The
+  main advantage of switching to MonoCaps was that the type of an object did not
+  have to be determined at allocation time, but could be monotonically revealed as
+  the program used the object. This allowed somewhat meaningful union usage, and
+  obviated the need to infer the type at malloc callsites. MonoCaps also reduced the
+  perf overhead of Fil-C to about 10x, reduced pointer size to 128 bits, unlocked
+  C++ support, and added the ability to deterministically panic on use-after-free
+  rather than only preventing capability corruption on use-after-free. MonoCaps also
+  coincided with the introduction of [Fil's Unbelievable Garbage
+  Collector](fugc.html). It's not possible to do MonoCaps without a GC.
 
 InvisiCaps are a major improvement over MonoCaps:
 
