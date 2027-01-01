@@ -104,8 +104,8 @@ This capability model had some major shortcomings:
   check. That type check requires modulo arithmetic with a variable denominator (the type's size).
 
 The most severe of these constraints was the lack of thread safety. Pretty much every interesting
-piece of software uses threads somehow. Hence, I quite rapidly undertook a rewrite from PLUT to
-something that could support threads.
+piece of software uses threads somehow. Hence, once I had an initial proof-of-concept of Fil-C with
+PLUTs, I started investigating how to add thread-safety to the capability model.
 
 <a name="sidecaps"></a>
 ## SideCaps
