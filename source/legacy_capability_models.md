@@ -353,7 +353,7 @@ MonoCaps did not support subobject capabilities, but could be straightforwardly 
 them. Not supporting subobject capabilities makes the implementation simple, and so therefore more
 likely to be correct. The only downside of not supporting subobject capabilities is that intraobject
 overflows between primitive data are allowed. This is a fine trade-off because *that's not the
-bug that the attacker is trying to explit*. Attackers are only interested in intraobject overflows if
+bug that the attacker is trying to exploit*. Attackers are only interested in intraobject overflows if
 this leads to pointer-integer type confusion, since what they're after is control over memory.
 Intraobject overflows that do not lead to pointer-integer type confusion are only useful if the
 primitive data into which the index overflows is extremely valuable. It's more likely that the
